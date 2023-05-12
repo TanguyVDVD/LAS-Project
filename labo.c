@@ -4,6 +4,12 @@
 #include "header.h"
 #include "utils_v2.h"
 
+void start_zombie(void* port) {
+    char port_str[4];
+    snprintf(port_str, sizeof(port_str), "%d", *((int*) port));
+    sexecl("./zombie", port_str);
+}
+
 int main(int argc, char *argv[]) {
     int i, j, port1, port2;
     pid_t pid1, pid2;
@@ -12,21 +18,24 @@ int main(int argc, char *argv[]) {
     j = randomIntBetween(0, PORTS_COUNT-1);
 
     while (i == j) {
-        j = randomIntBetween(0, PORTS_COUNT-1);
+        j = randomIntBetween(0, PORTS_COUNT);
     }
 
     // Selecting two random ports from ports
     // ports : hardcoded ports from header.h
     port1 = PORTS[i];
     port2 = PORTS[j];
-    
-    // Launching two zombies on different ports
-    pid1 = fork_and_run2(sexecl, "./zombie", port1);
-    pid2 = fork_and_run2(sexecl, "./zombie", port2);
 
+    printf("%d %d\n", port1, port2);
+    
+    // Starting two zombies on different ports
+    pid1 = fork_and_run1(start_zombie, &port1);
+    pid2 = fork_and_run1(start_zombie, &port2);
+
+    // Waiting the end of labo.c (EOF)
     int c;
     while ((c = getchar()) != EOF) {
-        // Waiting the end of labo.c (EOF)
+        // Do nothing
     }
 
     // Killing process
