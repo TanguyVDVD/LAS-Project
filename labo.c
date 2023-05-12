@@ -5,9 +5,9 @@
 #include "utils_v2.h"
 
 void start_zombie(void* port) {
-    char port_str[4];
+    char port_str[5];
     snprintf(port_str, sizeof(port_str), "%d", *((int*) port));
-    sexecl("./zombie", port_str);
+    sexecl("./zombie", "zombie", port_str, (char*) NULL);
 }
 
 int main(int argc, char *argv[]) {
@@ -22,11 +22,9 @@ int main(int argc, char *argv[]) {
     }
 
     // Selecting two random ports from ports
-    // ports : hardcoded ports from header.h
+    // PORTS : hardcoded ports from header.h
     port1 = PORTS[i];
     port2 = PORTS[j];
-
-    printf("%d %d\n", port1, port2);
     
     // Starting two zombies on different ports
     pid1 = fork_and_run1(start_zombie, &port1);
