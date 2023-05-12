@@ -25,7 +25,7 @@ int initSocketServer(int port_number) {
     // Listen for incoming connections
     slisten(server_fd, BACKLOG) ;
 
-    printf("Server listening on port %d\n", port_number);
+    printf("zombie tourne sur %d\n", port_number);
 
     return server_fd;
 }
