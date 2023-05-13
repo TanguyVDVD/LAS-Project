@@ -67,7 +67,15 @@ void child_handler () {
     
     while (1) {
 
-        spoll(fds, size_sockets, 0);
+        int test = spoll(fds, size_sockets, 0);
+
+        if (test <0)
+        {
+            printf("les test est 0\n");
+            //for (int i = 0; i < size_sockets; i++) {
+            //    close(sockets_tab[i]);
+            //}
+        }
 
         for (int i = 0; i < size_sockets; i++)
         {
@@ -88,12 +96,11 @@ void child_handler () {
 
 int main(int argc, char *argv[])
 {
-    if (argc != 2)
+    if (argc < 2)
     {
-        printf("%s\n", "Usage argv[0] ServerIP ServerPort");
+        printf("%s\n", "No ServerIP\n");
         exit(1);
     }
-
 
 	char *serverIP = argv[1];
 	int startPort = 8000;
@@ -113,23 +120,17 @@ int main(int argc, char *argv[])
 
     while (1) {
 
-        printf("Entrez une commande: ");
+        printf("Entrez une commande: \n");
 
         if (fgets(command, MAX_COMMAND_LEN, stdin) == NULL) {
-        break;
+            break;
         }
 
         for (int i = 0; i < size; i++) {
             swrite(sockets[i], command, strlen(command));
         }
-    }
 
-    skill(childId, SIGUSR2);
-
-    for (int i = 0; i < size; i++) {
-        close(sockets[i]);
     }
-    free(sockets);
 
 	return 0;
 }
