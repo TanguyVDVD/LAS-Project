@@ -23,13 +23,10 @@ void initSocketServer(char *serverIP, int startPort, int endPort, int **sockets,
     
     int *sockList = malloc(1 * sizeof(int));
     int numSockets = 0;
-    printf("controller co sur passage\n");
 
     for (int port = startPort; port <= endPort; port++) {
 
         int sockfd = ssocket();
-
-        printf("controller co sur passage 2\n");
         
         struct sockaddr_in addr;
         memset(&addr,0,sizeof(addr)); /* en System V */
@@ -39,6 +36,9 @@ void initSocketServer(char *serverIP, int startPort, int endPort, int **sockets,
         int ret = connect(sockfd, (struct sockaddr *) &addr, sizeof(addr));
 
         if (ret == 0) {
+
+            printf("Zombie connecté au port : %d\n", port);
+
             numSockets++;
             sockList = realloc(sockList, numSockets * sizeof(int));
             sockList[numSockets-1] = sockfd;
@@ -54,18 +54,14 @@ void initSocketServer(char *serverIP, int startPort, int endPort, int **sockets,
 
 
 void child_handler () {
-  /* PROCESSUS ENFANT */
 
     struct pollfd fds[size_sockets];
     char buffer[2000];
 
     for (int i = 0; i < size_sockets; ++i)
     {
-
         fds[i].fd = sockets_tab[i];
         fds[i].events = POLLIN;
-        //fds_invalid[i] = false;
-
     }
 
     
@@ -111,11 +107,6 @@ int main(int argc, char *argv[])
    sockets_tab = sockets;
    size_sockets = size;
 
-    printf("Number of sockets: %d\n", size);
-    for (int i = 0; i < size; i++) {
-        printf("Socket %d: %d\n", i+1, sockets[i]);
-    }
-
     pid_t childId = fork_and_run0(child_handler);
 
     char command[MAX_COMMAND_LEN];
@@ -124,7 +115,9 @@ int main(int argc, char *argv[])
 
         printf("Entrez une commande: ");
 
-        fgets(command, MAX_COMMAND_LEN, stdin);
+        if (fgets(command, MAX_COMMAND_LEN, stdin) == NULL) {
+        break;
+        }
 
         for (int i = 0; i < size; i++) {
             swrite(sockets[i], command, strlen(command));
