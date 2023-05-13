@@ -1,5 +1,5 @@
 CFLAGS =-std=c11 -pedantic -Wall -Wvla -Werror -D_DEFAULT_SOURCE
-ALL = zombie labo
+ALL = zombie labo controller
 
 all: $(ALL)
 
@@ -13,9 +13,14 @@ zombie.o: utils_v2.h zombie.c
 labo: header.h  utils_v2.o labo.o
 	cc $(CFLAGS) -o labo utils_v2.o labo.o
 
-
 labo.o: utils_v2.h labo.c
 	cc $(CFLAGS) -c labo.c
+
+controller : controller.o utils_v2.o
+	$(CC) $(CCFLAGS) -o controller controller.o utils_v2.o
+
+controller.o: controller.c utils_v2.h header.h
+	$(CC) $(CCFLAGS) -c controller.c
 
 
 utils_v2.o: utils_v2.c utils_v2.h
