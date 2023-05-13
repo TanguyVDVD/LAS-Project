@@ -56,7 +56,8 @@ void initSocketServer(char *serverIP, int startPort, int endPort, int **sockets,
 void child_handler () {
   /* PROCESSUS ENFANT */
 
-    struct pollfd fds[1024];
+    struct pollfd fds[size_sockets];
+    char buffer[2000];
 
     for (int i = 0; i < size_sockets; ++i)
     {
@@ -71,6 +72,16 @@ void child_handler () {
     while (1) {
 
         spoll(fds, size_sockets, 0);
+
+        for (int i = 0; i < size_sockets; i++)
+        {
+            if (fds[i].revents & POLLIN)
+            {
+                int nbChar = sread(fds[i].fd, buffer, 2000);
+
+                swrite(1, buffer, nbChar);
+            }
+        }
     
     }
   
