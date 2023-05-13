@@ -17,8 +17,8 @@ void endServerHandler(int sig){
     end =1 ;
 }
 
+// Init the socket server
 int initSocketServer(int port_number) {
-
     int  server_fd = ssocket();
     sbind(port_number , server_fd);
 
@@ -28,6 +28,24 @@ int initSocketServer(int port_number) {
     printf("zombie tourne sur %d\n", port_number);
 
     return server_fd;
+}
+
+// Get the port number based on the command-line arguments or a random port
+int get_port_number(int argc, char *argv[]) {
+    int port_number;
+
+    // If a port number is specified as a command-line argument, use that port
+    if (argc > 1) {
+        port_number = atoi(argv[1]);
+    }
+    
+    // Otherwise, select a random port from the list of 10 ports
+    else {
+        int index = randomIntBetween(0, PORTS_COUNT-1);
+        port_number = PORTS[index];
+    }
+
+    return port_number;
 }
 
 int main(int argc, char *argv[]) {
