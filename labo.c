@@ -37,12 +37,10 @@ int main(int argc, char *argv[]) {
     }
 
     // Killing process
-    skill(pid1, SIGTERM);
-    skill(pid2, SIGTERM);
+    skill(pid1, SIGINT);
+    skill(pid2, SIGINT);
     
     // Waiting the end of process
-    swaitpid(pid1, NULL, 0);
-    swaitpid(pid2, NULL, 0);
         
-    return 0;
+    exit(0);
 }

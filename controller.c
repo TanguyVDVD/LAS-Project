@@ -12,17 +12,13 @@
 #include "utils_v2.h"
 #include "header.h"
 
-#define MAX_ZOMBIES 10
 #define MAX_COMMAND_LEN 1024
+#define MAX_COMMAND_LEN_READ 2000
 
 int* sockList;
 int numSockets = 0;
 
-//un fork le père lit le fils écrit ou inversément
-
 void initSocketServer(char *serverIP, int **sockets, int *size) {
-
-    printf("passage");
 
     for (int port = PORTS[0]; port <= PORTS[PORTS_COUNT-1]; port++) {
 
@@ -37,7 +33,7 @@ void initSocketServer(char *serverIP, int **sockets, int *size) {
 
         if (ret == 0) {
 
-            printf("Zombie connecté au port : %d\n", port);
+            printf("Zombie connecté sur le port : %d\n", port);
 
             numSockets++;
             sockList = realloc(sockList, numSockets * sizeof(int));
@@ -56,7 +52,7 @@ void initSocketServer(char *serverIP, int **sockets, int *size) {
 void child_handler () {
 
     struct pollfd fds[numSockets];
-    char buffer[2000];
+    char buffer[MAX_COMMAND_LEN_READ];
 
     for (int i = 0; i < numSockets; ++i)
     {
@@ -75,7 +71,7 @@ void child_handler () {
         {
             if (fds[i].revents & POLLIN)
             {
-                int nbChar = sread(fds[i].fd, buffer, 2000);
+                int nbChar = sread(fds[i].fd, buffer, MAX_COMMAND_LEN_READ);
 
                 if (nbChar <= 0)
                 {
@@ -99,55 +95,64 @@ void child_handler () {
 }
 
 
-//fils zombie boucle à l'infini sur le read
-
 int main(int argc, char *argv[])
 {
+    // Vérification IP passée en paramètre
     if (argc < 2)
     {
         printf("%s\n", "No ServerIP\n");
         exit(1);
     }
 
+
+    // Récupération IP paramètre
 	char *serverIP = argv[1];
 
+    // Instancier tableau contenir sockets
     sockList = (int*) malloc(1 * sizeof(int));
 
     int *sockets;
    int size;
 
+
+   // Connection socket selon nombre d'IP en paramètre
    for (int i = 0; i < argc-1; ++i)
    {
        initSocketServer(serverIP, &sockets, &size);
    }
 
+
+   // Lancer fils écoute zombie
     pid_t childId = fork_and_run0(child_handler);
 
     char command[MAX_COMMAND_LEN];
+    printf("Entrez les commandes pour les zombies : \n");
 
+    // Boucle écritre père pour zombie
     while (1) {
 
-        printf("Entrez une commande: \n");
-
+        // Lire entrée standard commande à passer aux zombies
         if (fgets(command, MAX_COMMAND_LEN, stdin) == NULL) {
             break;
         }
 
+        // Ecriture commande différents zombies
         for (int i = 0; i < size; i++) {
             swrite(sockets[i], command, strlen(command));
         }
 
     }
 
+    // Tue le fils si sortie de la boucle (CTRL-D)
     skill(childId, SIGUSR2);
 
+    // Ferme les différents sockets
     for (int i = 0; i < size; i++) {
         close(sockets[i]);
     }
 
+    // Libère le malloc contenant socket
     free(sockets);
 
 	exit(0);
-
-    // -1 tu le zombie sigint tue les sous processus
 }

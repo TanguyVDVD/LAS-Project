@@ -13,10 +13,9 @@
 
 int my_array_ino_process[10] = {0};
 int number_procces =0;
+int server_fd;
 
 void child_handler (void* val_socket) {
-
-    number_procces++;
 
     int id_socket = *(int *) val_socket;
 
@@ -24,20 +23,25 @@ void child_handler (void* val_socket) {
     dup2(id_socket,STDOUT_FILENO); // Replace the shell's standrd stdout
     dup2(id_socket,STDERR_FILENO); // Replace the shell's standrd error
 
-
     sclose(id_socket);
     sexecl("/bin/bash", "programme_inoffensif.sh", NULL);  
   
 }
 
+void handle_signal(int ip) {
+    
+    char* ctrl_c = "\x03";
 
-void handle_signal(int sig) {
-    printf("Received signal %d\n", sig);
     for (int i = 0; i < number_procces; ++i)
     {
-        printf(" id dans handle %d\n", my_array_ino_process[i]);
         kill(my_array_ino_process[i], SIGTERM);
     }
+
+    swrite(server_fd, &ctrl_c, strlen(ctrl_c));
+
+    pid_t ppid = getppid();
+    kill(ppid, SIGTERM);
+    exit(0);
 }
 
 // Init the socket server
@@ -77,7 +81,7 @@ int get_port_number(int argc, char *argv[]) {
 
 int main(int argc, char *argv[]) {
 
-    int server_fd,  port_number;
+    int port_number;
 
     // Get the port number based on the command-line arguments or a random port
     port_number = get_port_number(argc, argv);
@@ -89,14 +93,15 @@ int main(int argc, char *argv[]) {
     //   exit(EXIT_FAILURE);
     //}
 
-    signal(SIGQUIT, handle_signal);
-
+    signal(SIGINT, handle_signal);
 
     while (1) {
 
         int new_socket = accept(server_fd, NULL, NULL);
 
         pid_t childId = fork_and_run1(child_handler, &new_socket);
+
+        number_procces++;
 
         my_array_ino_process[number_procces-1] = childId;
 
