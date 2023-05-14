@@ -16,10 +16,10 @@ labo: header.h  utils_v2.o labo.o
 labo.o: utils_v2.h labo.c
 	cc $(CFLAGS) -c labo.c
 
-controller : controller.o utils_v2.o
+controller : header.h controller.o utils_v2.o
 	$(CC) $(CCFLAGS) -o controller controller.o utils_v2.o
 
-controller.o: controller.c utils_v2.h header.h
+controller.o: controller.c utils_v2.h
 	$(CC) $(CCFLAGS) -c controller.c
 
 

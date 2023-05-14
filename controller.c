@@ -10,6 +10,7 @@
 #include <poll.h>
 
 #include "utils_v2.h"
+#include "header.h"
 
 #define MAX_ZOMBIES 10
 #define MAX_COMMAND_LEN 1024
@@ -19,12 +20,12 @@ volatile int *sockets_tab;
 
 //un fork le père lit le fils écrit ou inversément
 
-void initSocketServer(char *serverIP, int startPort, int endPort, int **sockets, int *size) {
+void initSocketServer(char *serverIP, int **sockets, int *size) {
     
     int *sockList = malloc(1 * sizeof(int));
     int numSockets = 0;
 
-    for (int port = startPort; port <= endPort; port++) {
+    for (int port = PORTS[0]; port <= PORTS[PORTS_COUNT-1]; port++) {
 
         int sockfd = ssocket();
         
@@ -67,7 +68,7 @@ void child_handler () {
     int number_connected = size_sockets;
 
     
-    while (1) {
+    while (number_connected>0) {
 
         int test = spoll(fds, size_sockets, 0);
 
@@ -79,7 +80,7 @@ void child_handler () {
 
                 if (nbChar <= 0)
                 {
-                    //number_connected--;
+                    number_connected--;
                     pid_t ppid = getppid();
                     kill(ppid, SIGTERM);
                     exit(0);
@@ -105,13 +106,11 @@ int main(int argc, char *argv[])
     }
 
 	char *serverIP = argv[1];
-	int startPort = 8000;
-    int endPort = 8010;
 
     int *sockets;
    int size;
 
-   initSocketServer(serverIP, startPort, endPort, &sockets, &size);
+   initSocketServer(serverIP, &sockets, &size);
 
    sockets_tab = sockets;
    size_sockets = size;
@@ -134,7 +133,15 @@ int main(int argc, char *argv[])
 
     }
 
-	return 0;
+    skill(childId, SIGUSR2);
+
+    for (int i = 0; i < size; i++) {
+        close(sockets[i]);
+    }
+
+    free(sockets);
+
+	exit(0);
 
     // -1 tu le zombie sigint tue les sous processus
 }

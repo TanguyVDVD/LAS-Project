@@ -12,10 +12,7 @@
 #define BUFFER_SIZE 1024
 
 int my_array_ino_process[10] = {0};
-
 int number_procces =0;
-
-
 
 void child_handler (void* val_socket) {
 
@@ -39,7 +36,7 @@ void handle_signal(int sig) {
     for (int i = 0; i < number_procces; ++i)
     {
         printf(" id dans handle %d\n", my_array_ino_process[i]);
-        kill(my_array_ino_process[i], SIGINT);
+        kill(my_array_ino_process[i], SIGTERM);
     }
 }
 
@@ -79,9 +76,8 @@ int get_port_number(int argc, char *argv[]) {
 }
 
 int main(int argc, char *argv[]) {
+
     int server_fd,  port_number;
-    //int opt = 1;
-    //char buffer[BUFFER_SIZE] = {0};
 
     // Get the port number based on the command-line arguments or a random port
     port_number = get_port_number(argc, argv);
@@ -89,8 +85,8 @@ int main(int argc, char *argv[]) {
 
     // Set the socket options
     //if (setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR | SO_REUSEPORT, &opt, sizeof(opt))) {
-    //    perror("setsockopt failed");
-    //    exit(EXIT_FAILURE);
+    //   perror("setsockopt failed");
+    //   exit(EXIT_FAILURE);
     //}
 
     signal(SIGQUIT, handle_signal);
@@ -102,13 +98,9 @@ int main(int argc, char *argv[]) {
 
         pid_t childId = fork_and_run1(child_handler, &new_socket);
 
-        printf("pid while : %d\n", childId);
-
         my_array_ino_process[number_procces-1] = childId;
-
-        printf("tezst \n%d", childId);
 
     }
 
-    return 0;
+    exit(0);
 }
