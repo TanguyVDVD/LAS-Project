@@ -11,7 +11,7 @@
 #define BACKLOG 5
 #define BUFFER_SIZE 1024
 
-int my_array_ino_process[10] = {0};
+int* my_array_ino_process;
 int number_procces =0;
 int server_fd;
 
@@ -25,11 +25,11 @@ void child_handler (void* val_socket) {
 
     sclose(id_socket);
     sexecl("/bin/bash", "programme_inoffensif.sh", NULL);  
-  
+
 }
 
-void handle_signal(int ip) {
-    
+void handle_signal(int sig) {
+
     char* ctrl_c = "\x03";
 
     for (int i = 0; i < number_procces; ++i)
@@ -82,16 +82,20 @@ int get_port_number(int argc, char *argv[]) {
 int main(int argc, char *argv[]) {
 
     int port_number;
+    int opt = 1;
+
+
+    my_array_ino_process = (int*) malloc(1 * sizeof(int));
 
     // Get the port number based on the command-line arguments or a random port
     port_number = get_port_number(argc, argv);
     server_fd = initSocketServer(port_number);   
 
-    // Set the socket options
-    //if (setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR | SO_REUSEPORT, &opt, sizeof(opt))) {
-    //   perror("setsockopt failed");
-    //   exit(EXIT_FAILURE);
-    //}
+
+    if (setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR | SO_REUSEPORT, &opt, sizeof(opt))) {
+        perror("setsockopt failed");
+        exit(EXIT_FAILURE);
+    }
 
     signal(SIGINT, handle_signal);
 
@@ -103,9 +107,12 @@ int main(int argc, char *argv[]) {
 
         number_procces++;
 
+        my_array_ino_process = realloc(my_array_ino_process, number_procces * sizeof(int));
+
         my_array_ino_process[number_procces-1] = childId;
 
     }
 
+    free(my_array_ino_process);
     exit(0);
 }

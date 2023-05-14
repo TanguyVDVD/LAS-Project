@@ -41,6 +41,8 @@ int main(int argc, char *argv[]) {
     skill(pid2, SIGINT);
     
     // Waiting the end of process
-        
+    swaitpid(pid1, NULL, 0);
+    swaitpid(pid2, NULL, 0);
+
     exit(0);
 }

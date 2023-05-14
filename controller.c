@@ -18,7 +18,7 @@
 int* sockList;
 int numSockets = 0;
 
-void initSocketServer(char *serverIP, int **sockets, int *size) {
+void initSocketServer(char *serverIP) {
 
     for (int port = PORTS[0]; port <= PORTS[PORTS_COUNT-1]; port++) {
 
@@ -42,9 +42,6 @@ void initSocketServer(char *serverIP, int **sockets, int *size) {
         } 
 
     }
-
-    *sockets = sockList;
-    *size = numSockets;
 
 }
 
@@ -89,9 +86,9 @@ void child_handler () {
         {
             break;
         }
-    
+
     }
-  
+
 }
 
 
@@ -104,41 +101,36 @@ int main(int argc, char *argv[])
         exit(1);
     }
 
-
     // Récupération IP paramètre
-	char *serverIP = argv[1];
+    char *serverIP = argv[1];
 
     // Instancier tableau contenir sockets
     sockList = (int*) malloc(1 * sizeof(int));
 
-    int *sockets;
-   int size;
-
-
    // Connection socket selon nombre d'IP en paramètre
-   for (int i = 0; i < argc-1; ++i)
-   {
-       initSocketServer(serverIP, &sockets, &size);
+    for (int i = 0; i < argc-1; ++i)
+    {
+       initSocketServer(serverIP);
    }
 
 
    // Lancer fils écoute zombie
-    pid_t childId = fork_and_run0(child_handler);
+   pid_t childId = fork_and_run0(child_handler);
 
-    char command[MAX_COMMAND_LEN];
-    printf("Entrez les commandes pour les zombies : \n");
+   char command[MAX_COMMAND_LEN];
+   printf("Entrez les commandes pour les zombies : \n");
 
     // Boucle écritre père pour zombie
-    while (1) {
-
+   while (1) 
+   {
         // Lire entrée standard commande à passer aux zombies
         if (fgets(command, MAX_COMMAND_LEN, stdin) == NULL) {
             break;
         }
 
         // Ecriture commande différents zombies
-        for (int i = 0; i < size; i++) {
-            swrite(sockets[i], command, strlen(command));
+        for (int i = 0; i < numSockets; i++) {
+            swrite(sockList[i], command, strlen(command));
         }
 
     }
@@ -147,12 +139,12 @@ int main(int argc, char *argv[])
     skill(childId, SIGUSR2);
 
     // Ferme les différents sockets
-    for (int i = 0; i < size; i++) {
-        close(sockets[i]);
+    for (int i = 0; i < numSockets; i++) {
+        close(sockList[i]);
     }
 
     // Libère le malloc contenant socket
-    free(sockets);
+    free(sockList);
 
-	exit(0);
+    exit(0);
 }
