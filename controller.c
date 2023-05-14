@@ -13,17 +13,22 @@
 #include "header.h"
 
 #define MAX_COMMAND_LEN 1024
-#define MAX_COMMAND_LEN_READ 2000
+#define MAX_COMMAND_LEN_READ 2048
 
 int* sockList;
 int numSockets = 0;
 
+//PRE:  l'adresse ip
+//POST: parcour la liste des ports (PORTS) et se connecte sur les ports disponibles
+//      si connecté, place les sockFD dans une liste
 void initSocketServer(char *serverIP) {
 
     for (int port = PORTS[0]; port <= PORTS[PORTS_COUNT-1]; port++) {
 
+        //Crée le socket
         int sockfd = ssocket();
         
+        //Connexion au socket
         struct sockaddr_in addr;
         memset(&addr,0,sizeof(addr)); /* en System V */
         addr.sin_family = AF_INET;
@@ -31,12 +36,15 @@ void initSocketServer(char *serverIP) {
         inet_aton(serverIP,&addr.sin_addr);
         int ret = connect(sockfd, (struct sockaddr *) &addr, sizeof(addr));
 
+        // Si connexion a fonctionne ajoute liste
         if (ret == 0) {
 
             printf("Zombie connecté sur le port : %d\n", port);
 
+            //Ajout du sockFD à la liste
             numSockets++;
             sockList = realloc(sockList, numSockets * sizeof(int));
+            if (sockList == NULL) perror("Erreur lors de l'allocation de mémoire");
             sockList[numSockets-1] = sockfd;
 
         } 
@@ -45,12 +53,16 @@ void initSocketServer(char *serverIP) {
 
 }
 
-
+//PRE:  /
+//POST: fils qui écoute en boucle les sockets de la liste
+//      affiche sur la sortie standard les réponse des sockets
+//      utilise un poll pour ne pas être bloqué
 void child_handler () {
 
     struct pollfd fds[numSockets];
     char buffer[MAX_COMMAND_LEN_READ];
 
+    // Initialise poll
     for (int i = 0; i < numSockets; ++i)
     {
         fds[i].fd = sockList[i];
@@ -59,32 +71,36 @@ void child_handler () {
 
     int number_connected = numSockets;
 
-    
+    // Boucle à l'infini pour lire
     while (1) {
 
-        int test = spoll(fds, numSockets, 0);
+        int ret = spoll(fds, numSockets, 0);
+        checkNeg(ret, "Error lors du spoll");
 
         for (int i = 0; i < numSockets; i++)
         {
             if (fds[i].revents & POLLIN)
             {
+                // Lecture du socket
                 int nbChar = sread(fds[i].fd, buffer, MAX_COMMAND_LEN_READ);
 
+                // Verification reponse n'est pas vide si oui retire le zombie
                 if (nbChar <= 0)
                 {
                     number_connected--;
+                }
+
+                // Quite la boucle car plus de zombie tue le fils et le père
+                if (number_connected<=0)
+                {
                     pid_t ppid = getppid();
                     kill(ppid, SIGTERM);
                     exit(0);
                 }
 
+                // Ecriture sur la sortie standard
                 swrite(1, buffer, nbChar);
             }
-        }
-
-        if (number_connected<=0)
-        {
-            break;
         }
 
     }
@@ -97,7 +113,7 @@ int main(int argc, char *argv[])
     // Vérification IP passée en paramètre
     if (argc < 2)
     {
-        printf("%s\n", "No ServerIP\n");
+        printf("Pas d'IP fournie en paramètre\n");
         exit(1);
     }
 
@@ -106,6 +122,7 @@ int main(int argc, char *argv[])
 
     // Instancier tableau contenir sockets
     sockList = (int*) malloc(1 * sizeof(int));
+    if (sockList == NULL) perror("Erreur lors de l'allocation de mémoire");
 
    // Connection socket selon nombre d'IP en paramètre
     for (int i = 0; i < argc-1; ++i)
@@ -120,7 +137,7 @@ int main(int argc, char *argv[])
    char command[MAX_COMMAND_LEN];
    printf("Entrez les commandes pour les zombies : \n");
 
-    // Boucle écritre père pour zombie
+    // Boucle infini écriture père pour zombie
    while (1) 
    {
         // Lire entrée standard commande à passer aux zombies

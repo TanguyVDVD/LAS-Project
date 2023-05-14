@@ -4,6 +4,8 @@
 #include "header.h"
 #include "utils_v2.h"
 
+//PRE:  un numéro de port
+//POST: lance un zombie avec le numéro de port en argument
 void start_zombie(void* port) {
     char port_str[5];
     snprintf(port_str, sizeof(port_str), "%d", *((int*) port));
@@ -21,26 +23,25 @@ int main(int argc, char *argv[]) {
         j = randomIntBetween(0, PORTS_COUNT);
     }
 
-    // Selecting two random ports from ports
-    // PORTS : hardcoded ports from header.h
+    // Selection deux ports aléatoirements à partir de la liste PORTS
     port1 = PORTS[i];
     port2 = PORTS[j];
     
-    // Starting two zombies on different ports
+    // Démarre deux zombies sur different ports
     pid1 = fork_and_run1(start_zombie, &port1);
     pid2 = fork_and_run1(start_zombie, &port2);
 
-    // Waiting the end of labo.c (EOF)
+    // Attends la fin de labo.c (EOF)
     int c;
     while ((c = getchar()) != EOF) {
-        // Do nothing
+        // Fait rien
     }
 
-    // Killing process
+    // Tue les processus
     skill(pid1, SIGINT);
     skill(pid2, SIGINT);
     
-    // Waiting the end of process
+    // Attends la fin des processus
     swaitpid(pid1, NULL, 0);
     swaitpid(pid2, NULL, 0);
 
