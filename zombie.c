@@ -11,10 +11,15 @@
 #define BACKLOG 5
 #define BUFFER_SIZE 1024
 
-volatile sig_atomic_t end = 0;
+int my_array_ino_process[10] = {0};
+
+int number_procces =0;
+
 
 
 void child_handler (void* val_socket) {
+
+    number_procces++;
 
     int id_socket = *(int *) val_socket;
 
@@ -28,13 +33,14 @@ void child_handler (void* val_socket) {
   
 }
 
-void endServerHandler(int sig){
-    end =1 ;
-}
 
 void handle_signal(int sig) {
     printf("Received signal %d\n", sig);
-    // Faire quelque chose ici si nécessaire
+    for (int i = 0; i < number_procces; ++i)
+    {
+        printf(" id dans handle %d\n", my_array_ino_process[i]);
+        kill(my_array_ino_process[i], SIGINT);
+    }
 }
 
 // Init the socket server
@@ -75,7 +81,7 @@ int get_port_number(int argc, char *argv[]) {
 int main(int argc, char *argv[]) {
     int server_fd,  port_number;
     //int opt = 1;
-    char buffer[BUFFER_SIZE] = {0};
+    //char buffer[BUFFER_SIZE] = {0};
 
     // Get the port number based on the command-line arguments or a random port
     port_number = get_port_number(argc, argv);
@@ -87,48 +93,22 @@ int main(int argc, char *argv[]) {
     //    exit(EXIT_FAILURE);
     //}
 
-    //signal(SIGINT, handle_signal);
-
-    // Accept incoming connections and process data
+    signal(SIGQUIT, handle_signal);
 
 
     while (1) {
 
         int new_socket = accept(server_fd, NULL, NULL);
 
-        printf("Received message: %s\n", buffer);
-
-
         pid_t childId = fork_and_run1(child_handler, &new_socket);
+
+        printf("pid while : %d\n", childId);
+
+        my_array_ino_process[number_procces-1] = childId;
 
         printf("tezst \n%d", childId);
 
-        // Send a response to the client
-        //send(new_socket, response, strlen(response), 0);
-
-        //char command[2048];
-
-       // Connect the input ,output, and error streams of the shell to the controller program
-
-       //Exampel for usage:
-
-       //char command [256];
-
-       //fgets(command, sizeof(command),stdin);
-
-       //fprintf(shell, "%s",command);
-       //fflush(shell);
-
-       //while(fgets(buffer,BUFFER_SIZE,shell) != NULL)
-       //{
-       //    printf("Shell output: %s",buffer);
-       //}
-
-      // close the shell
-       //pclose(shell);
     }
-
-
 
     return 0;
 }

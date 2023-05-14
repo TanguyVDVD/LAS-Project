@@ -79,7 +79,7 @@ void child_handler () {
 
                 if (nbChar <= 0)
                 {
-                    number_connected--;
+                    //number_connected--;
                     pid_t ppid = getppid();
                     kill(ppid, SIGTERM);
                     exit(0);
