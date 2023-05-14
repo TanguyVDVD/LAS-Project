@@ -64,24 +64,25 @@ void child_handler () {
         fds[i].events = POLLIN;
     }
 
+    int number_connected = size_sockets;
+
     
     while (1) {
 
         int test = spoll(fds, size_sockets, 0);
-
-        if (test <0)
-        {
-            printf("les test est 0\n");
-            //for (int i = 0; i < size_sockets; i++) {
-            //    close(sockets_tab[i]);
-            //}
-        }
 
         for (int i = 0; i < size_sockets; i++)
         {
             if (fds[i].revents & POLLIN)
             {
                 int nbChar = sread(fds[i].fd, buffer, 2000);
+
+                if (nbChar <= 0)
+                {
+                    number_connected--;
+                    signal(SIGINT, getppid());
+                    exit(0);
+                }
 
                 swrite(1, buffer, nbChar);
             }
@@ -133,4 +134,6 @@ int main(int argc, char *argv[])
     }
 
 	return 0;
+
+    // -1 tu le zombie sigint tue les sous processus
 }

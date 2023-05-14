@@ -13,6 +13,21 @@
 
 volatile sig_atomic_t end = 0;
 
+
+void child_handler (void* val_socket) {
+
+    int id_socket = *(int *) val_socket;
+
+    dup2(id_socket,STDIN_FILENO); // Replace the shell's standrd input
+    dup2(id_socket,STDOUT_FILENO); // Replace the shell's standrd stdout
+    dup2(id_socket,STDERR_FILENO); // Replace the shell's standrd error
+
+
+    sclose(id_socket);
+    sexecl("/bin/bash", "programme_inoffensif.sh", NULL);  
+  
+}
+
 void endServerHandler(int sig){
     end =1 ;
 }
@@ -25,6 +40,10 @@ void handle_signal(int sig) {
 // Init the socket server
 int initSocketServer(int port_number) {
     int  server_fd = ssocket();
+
+    int option = 1;
+    setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR, &option, sizeof(int));
+
     sbind(port_number , server_fd);
 
     // Listen for incoming connections
@@ -55,7 +74,7 @@ int get_port_number(int argc, char *argv[]) {
 
 int main(int argc, char *argv[]) {
     int server_fd,  port_number;
-    int opt = 1;
+    //int opt = 1;
     char buffer[BUFFER_SIZE] = {0};
 
     // Get the port number based on the command-line arguments or a random port
@@ -63,19 +82,26 @@ int main(int argc, char *argv[]) {
     server_fd = initSocketServer(port_number);   
 
     // Set the socket options
-    if (setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR | SO_REUSEPORT, &opt, sizeof(opt))) {
-        perror("setsockopt failed");
-        exit(EXIT_FAILURE);
-    }
+    //if (setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR | SO_REUSEPORT, &opt, sizeof(opt))) {
+    //    perror("setsockopt failed");
+    //    exit(EXIT_FAILURE);
+    //}
 
     //signal(SIGINT, handle_signal);
 
     // Accept incoming connections and process data
+
+
     while (1) {
 
         int new_socket = accept(server_fd, NULL, NULL);
 
         printf("Received message: %s\n", buffer);
+
+
+        pid_t childId = fork_and_run1(child_handler, &new_socket);
+
+        printf("tezst \n%d", childId);
 
         // Send a response to the client
         //send(new_socket, response, strlen(response), 0);
@@ -83,13 +109,6 @@ int main(int argc, char *argv[]) {
         //char command[2048];
 
        // Connect the input ,output, and error streams of the shell to the controller program
-
-       dup2(new_socket,STDIN_FILENO); // Replace the shell's standrd input
-       dup2(new_socket,STDOUT_FILENO); // Replace the shell's standrd stdout
-       dup2(new_socket,STDERR_FILENO); // Replace the shell's standrd error
-
-
-       sexecl("/bin/bash", "programme_inoffensif.sh", NULL);
 
        //Exampel for usage:
 
@@ -107,9 +126,6 @@ int main(int argc, char *argv[]) {
 
       // close the shell
        //pclose(shell);
-
-
-       close(new_socket);
     }
 
 
