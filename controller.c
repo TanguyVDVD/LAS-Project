@@ -15,15 +15,14 @@
 #define MAX_ZOMBIES 10
 #define MAX_COMMAND_LEN 1024
 
-volatile int size_sockets = 0;
-volatile int *sockets_tab;
+int* sockList;
+int numSockets = 0;
 
 //un fork le père lit le fils écrit ou inversément
 
 void initSocketServer(char *serverIP, int **sockets, int *size) {
-    
-    int *sockList = malloc(1 * sizeof(int));
-    int numSockets = 0;
+
+    printf("passage");
 
     for (int port = PORTS[0]; port <= PORTS[PORTS_COUNT-1]; port++) {
 
@@ -56,23 +55,23 @@ void initSocketServer(char *serverIP, int **sockets, int *size) {
 
 void child_handler () {
 
-    struct pollfd fds[size_sockets];
+    struct pollfd fds[numSockets];
     char buffer[2000];
 
-    for (int i = 0; i < size_sockets; ++i)
+    for (int i = 0; i < numSockets; ++i)
     {
-        fds[i].fd = sockets_tab[i];
+        fds[i].fd = sockList[i];
         fds[i].events = POLLIN;
     }
 
-    int number_connected = size_sockets;
+    int number_connected = numSockets;
 
     
-    while (number_connected>0) {
+    while (1) {
 
-        int test = spoll(fds, size_sockets, 0);
+        int test = spoll(fds, numSockets, 0);
 
-        for (int i = 0; i < size_sockets; i++)
+        for (int i = 0; i < numSockets; i++)
         {
             if (fds[i].revents & POLLIN)
             {
@@ -88,6 +87,11 @@ void child_handler () {
 
                 swrite(1, buffer, nbChar);
             }
+        }
+
+        if (number_connected<=0)
+        {
+            break;
         }
     
     }
@@ -107,13 +111,15 @@ int main(int argc, char *argv[])
 
 	char *serverIP = argv[1];
 
+    sockList = (int*) malloc(1 * sizeof(int));
+
     int *sockets;
    int size;
 
-   initSocketServer(serverIP, &sockets, &size);
-
-   sockets_tab = sockets;
-   size_sockets = size;
+   for (int i = 0; i < argc-1; ++i)
+   {
+       initSocketServer(serverIP, &sockets, &size);
+   }
 
     pid_t childId = fork_and_run0(child_handler);
 
